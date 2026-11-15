@@ -1,0 +1,46 @@
+# Render Blueprint. Validate with: render blueprints validate
+databases:
+  - name: lee-games-db
+    plan: basic-256mb        # paid plan: the free tier expires, and this database holds balances
+    region: frankfurt
+    databaseName: lee_smart_games
+    user: lee_games
+    ipAllowList: []          # private network only; add your own IP in the dashboard when you need to run a backup
+
+services:
+  - type: web
+    name: lee-smart-games
+    runtime: node
+    region: frankfurt
+    plan: starter
+    numInstances: 1          # keep at 1: login rate limits live in memory (see docs/DEPLOYMENT.md)
+    buildCommand: npm ci --include=dev && npm run build
+    preDeployCommand: npm run migrate
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lee-games-db
+          property: connectionString
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: AUTH_TRUST_HOST
+        value: "true"
+      - key: AUTH_URL
+        sync: false          # you will be asked for this: your site address, e.g. https://yourdomain.com
+      - key: RESEND_API_KEY
+        sync: false          # from resend.com > API Keys (sending access is enough)
+      - key: EMAIL_FROM
+        sync: false          # e.g. LEE SMART GAMES <no-reply@yourdomain.com> (domain must be verified in Resend)
+      - key: OPERATOR_NAME
+        value: LEE NCO TECH VENTURES   # confirm the exact registered name
+      - key: SUPPORT_EMAIL
+        sync: false          # shown on the Terms and Privacy pages
+      - key: LEGAL_REVIEWED
+        value: "false"       # set to "true" once a lawyer has approved the legal pages
+      - key: HOUSE_FEE_PERCENT
+        value: "10"
